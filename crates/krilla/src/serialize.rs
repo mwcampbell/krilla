@@ -26,7 +26,7 @@ use crate::interactive::destination::{NamedDestination, XyzDestination};
 use crate::interchange::embed::EmbeddedFile;
 use crate::interchange::outline::Outline;
 use crate::interchange::tagging::{
-    AnnotationIdentifier, IdentifierType, PageTagIdentifier, TagTree, XObjectTagIdentifier,
+    AnnotationIdentifier, IdentifierType, PageTagIdentifier, TagId, TagTree, XObjectTagIdentifier,
     XObjectTags,
 };
 use crate::page::{InternalPage, PageLabel, PageLabelContainer};
@@ -298,6 +298,9 @@ pub(crate) struct SerializeContext {
     /// The current location, if set.
     pub(crate) location: Option<Location>,
     pub(crate) xobject_tags: XObjectTags,
+    /// The refs of structure elements that something points at by [`TagId`] (a structure
+    /// destination, a `/Ref`), reserved before the tag tree is written: see [`Self::tag_id_ref`].
+    tag_id_refs: BTreeMap<TagId, Ref>,
 }
 
 impl SerializeContext {
@@ -332,7 +335,31 @@ impl SerializeContext {
             limits: Limits::new(),
             xobject_tags: XObjectTags::default(),
             validation_store: ValidationStore::new(),
+            tag_id_refs: BTreeMap::new(),
         }
+    }
+
+    /// The ref of the structure element with the id `id`.
+    ///
+    /// Outlines and annotations are written before the tag tree, so a structure destination
+    /// can't wait for its element's ref: the first call reserves one, and the tag tree writes
+    /// the element with that id under it. An id that no element in the tag tree carries is a
+    /// [`KrillaError::UnknownTagId`] when the tag tree is written.
+    pub(crate) fn tag_id_ref(&mut self, id: &TagId) -> Ref {
+        if let Some(ref_) = self.tag_id_refs.get(id) {
+            return *ref_;
+        }
+        let ref_ = self.new_ref();
+        self.tag_id_refs.insert(id.clone(), ref_);
+        ref_
+    }
+
+    /// Whether structure destinations are written: a tagged PDF 2.0 document. Elsewhere a
+    /// [`StructureDestination`](crate::destination::StructureDestination) is written as its
+    /// page destination only.
+    pub(crate) fn writes_structure_destinations(&self) -> bool {
+        self.serialize_settings.enable_tagging
+            && self.serialize_settings.pdf_version() >= PdfVersion::Pdf20
     }
 
     pub(crate) fn page_infos(&self) -> &[PageInfo] {
@@ -931,6 +958,15 @@ impl SerializeContext {
 
             root.validate(&id_tree_map)?;
 
+            // Every element pointed at by id (a structure destination, a `/Ref`) was written.
+            if let Some(id) = self
+                .tag_id_refs
+                .keys()
+                .find(|id| !id_tree_map.contains_key(*id))
+            {
+                return Err(KrillaError::UnknownTagId(id.clone(), None));
+            }
+
             let mut chunk = self.new_chunk();
             let mut tree = chunk
                 .indirect(struct_tree_root_ref)
@@ -1051,6 +1087,9 @@ impl SerializeContext {
 
             chunk_container.non_stream.struct_tree_root = Some((struct_tree_root_ref, chunk));
         } else {
+            if let Some(id) = self.tag_id_refs.keys().next() {
+                return Err(KrillaError::UnknownTagId(id.clone(), None));
+            }
             self.register_validation_error(ValidationError::MissingTagging);
         }
 
