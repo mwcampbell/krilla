@@ -773,6 +773,7 @@ pub enum Node {
 }
 
 impl Node {
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn serialize(
         &self,
         sc: &mut SerializeContext,
@@ -781,6 +782,7 @@ impl Node {
         parent: Ref,
         note_id: &mut u32,
         struct_elems: &mut Chunk,
+        chunk_container: &mut ChunkContainer,
     ) -> KrillaResult<Option<Reference>> {
         match self {
             Node::Group(g) => Ok(Some(g.serialize(
@@ -790,6 +792,7 @@ impl Node {
                 parent,
                 note_id,
                 struct_elems,
+                chunk_container,
             )?)),
             Node::Leaf(ci) => match ci.0 {
                 IdentifierInner::Real(rci) => Ok(Some(Reference::ContentIdentifier(rci))),
@@ -848,6 +851,7 @@ impl TagGroup {
         self.children.push(child.into())
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn serialize(
         &self,
         sc: &mut SerializeContext,
@@ -856,6 +860,7 @@ impl TagGroup {
         parent_ref: Ref,
         note_id: &mut u32,
         struct_elems: &mut Chunk,
+        chunk_container: &mut ChunkContainer,
     ) -> KrillaResult<Reference> {
         // An element with an id takes the ref a structure destination or a `/Ref` pointing at
         // it may already have reserved.
@@ -873,6 +878,7 @@ impl TagGroup {
                 elem_ref,
                 note_id,
                 struct_elems,
+                chunk_container,
             )?;
             if let Some(ref_) = serialized {
                 children_refs.push(ref_);
@@ -949,6 +955,15 @@ impl TagGroup {
                     }
                 }
 
+                StructAttr::AssociatedFiles(files) => {
+                    if sc.serialize_settings().supports_associated_files() {
+                        let refs: Vec<Ref> = files
+                            .iter()
+                            .map(|f| sc.register_cacheable(chunk_container, f.clone()))
+                            .collect();
+                        struct_elem.insert(Name(b"AF")).array().items(refs);
+                    }
+                }
                 StructAttr::Refs(ids) => {
                     if pdf_version >= PdfVersion::Pdf20 {
                         let refs: Vec<Ref> = ids.iter().map(|id| sc.tag_id_ref(id)).collect();
@@ -1287,6 +1302,7 @@ impl TagTree {
                 root_ref,
                 &mut note_id,
                 &mut struct_elems,
+                chunk_container,
             )?;
 
             if let Some(ref_) = serialized {

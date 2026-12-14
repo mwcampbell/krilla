@@ -404,6 +404,12 @@ ActualText = { type = "String", global = true, accessor = "AsRef<str>" }
 # heading a table of contents entry names, the note some content cites and the
 # citations of a note. Not written before PDF 2.0.
 Refs = { name = "refs", type = "SmallVec<[TagId; 1]>", global = true, accessor = "Custom" }
+# Files associated with this element (`/AF`, PDF 2.0 or PDF/A-3): another
+# representation of its content or more about it, such as a formula's MathML.
+# Each is written as an embedded file's file specification, which is not listed
+# among the document's attachments. Not written where associated files aren't
+# supported.
+AssociatedFiles = { name = "associated_files", type = "SmallVec<[EmbeddedFile; 1]>", global = true, accessor = "Custom" }
 # The title, characterizing a specific tag such as `"Chapter 1"`.
 Title = { type = "String", accessor = "AsRef<str>" }
 

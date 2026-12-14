@@ -202,6 +202,10 @@ impl Output for Attr {
                 Expanded(e) => writeln!(f, "/E: {e:?}"),
                 ActualText(actual) => writeln!(f, "/ActualText: {actual:?}"),
                 Title(title) => writeln!(f, "/T: {title:?}"),
+                AssociatedFiles(files) => {
+                    let paths: Vec<&str> = files.iter().map(|f| f.path.as_str()).collect();
+                    writeln!(f, "/AF: {paths:?}")
+                }
                 Refs(refs) => {
                     write!(f, "/Ref: [")?;
                     if let Some((first, remainder)) = refs.split_first() {

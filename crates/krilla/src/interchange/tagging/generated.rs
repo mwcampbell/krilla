@@ -353,6 +353,34 @@ impl TagKind {
         self
     }
 
+    /// Files associated with this element (`/AF`, PDF 2.0 or PDF/A-3): another
+    /// representation of its content or more about it, such as a formula's MathML.
+    /// Each is written as an embedded file's file specification, which is not listed
+    /// among the document's attachments. Not written where associated files aren't
+    /// supported.
+    pub fn associated_files(&self) -> Option<&[EmbeddedFile]> {
+        self.as_any().associated_files()
+    }
+
+    /// Set files associated with this element (`/AF`, PDF 2.0 or PDF/A-3): another
+    /// representation of its content or more about it, such as a formula's MathML.
+    /// Each is written as an embedded file's file specification, which is not listed
+    /// among the document's attachments. Not written where associated files aren't
+    /// supported.
+    pub fn set_associated_files(&mut self, associated_files: Option<impl IntoIterator<Item = EmbeddedFile>>) {
+        self.as_any_mut().set_associated_files(associated_files);
+    }
+
+    /// Set files associated with this element (`/AF`, PDF 2.0 or PDF/A-3): another
+    /// representation of its content or more about it, such as a formula's MathML.
+    /// Each is written as an embedded file's file specification, which is not listed
+    /// among the document's attachments. Not written where associated files aren't
+    /// supported.
+    pub fn with_associated_files(mut self, associated_files: Option<impl IntoIterator<Item = EmbeddedFile>>) -> Self {
+        self.set_associated_files(associated_files);
+        self
+    }
+
     /// The title, characterizing a specific tag such as `"Chapter 1"`.
     pub fn title(&self) -> Option<&str> {
         self.as_any().title()
@@ -913,6 +941,34 @@ impl AnyTag {
         self
     }
 
+    /// Files associated with this element (`/AF`, PDF 2.0 or PDF/A-3): another
+    /// representation of its content or more about it, such as a formula's MathML.
+    /// Each is written as an embedded file's file specification, which is not listed
+    /// among the document's attachments. Not written where associated files aren't
+    /// supported.
+    pub fn associated_files(&self) -> Option<&[EmbeddedFile]> {
+        self.get_struct(StructAttr::ASSOCIATED_FILES).map(StructAttr::unwrap_associated_files)
+    }
+
+    /// Set files associated with this element (`/AF`, PDF 2.0 or PDF/A-3): another
+    /// representation of its content or more about it, such as a formula's MathML.
+    /// Each is written as an embedded file's file specification, which is not listed
+    /// among the document's attachments. Not written where associated files aren't
+    /// supported.
+    pub fn set_associated_files(&mut self, associated_files: Option<impl IntoIterator<Item = EmbeddedFile>>) {
+        self.set_or_remove_struct(StructAttr::ASSOCIATED_FILES, associated_files.map(|files| files.into_iter().collect()).map(StructAttr::AssociatedFiles));
+    }
+
+    /// Set files associated with this element (`/AF`, PDF 2.0 or PDF/A-3): another
+    /// representation of its content or more about it, such as a formula's MathML.
+    /// Each is written as an embedded file's file specification, which is not listed
+    /// among the document's attachments. Not written where associated files aren't
+    /// supported.
+    pub fn with_associated_files(mut self, associated_files: Option<impl IntoIterator<Item = EmbeddedFile>>) -> Self {
+        self.set_associated_files(associated_files);
+        self
+    }
+
     /// The title, characterizing a specific tag such as `"Chapter 1"`.
     pub fn title(&self) -> Option<&str> {
         self.get_struct(StructAttr::TITLE).map(StructAttr::unwrap_title)
@@ -1384,6 +1440,34 @@ impl<T> Tag<T> {
     /// citations of a note. Not written before PDF 2.0.
     pub fn with_refs(mut self, refs: Option<impl IntoIterator<Item = TagId>>) -> Self {
         self.set_refs(refs);
+        self
+    }
+
+    /// Files associated with this element (`/AF`, PDF 2.0 or PDF/A-3): another
+    /// representation of its content or more about it, such as a formula's MathML.
+    /// Each is written as an embedded file's file specification, which is not listed
+    /// among the document's attachments. Not written where associated files aren't
+    /// supported.
+    pub fn associated_files(&self) -> Option<&[EmbeddedFile]> {
+        self.inner.get_struct(StructAttr::ASSOCIATED_FILES).map(StructAttr::unwrap_associated_files)
+    }
+
+    /// Set files associated with this element (`/AF`, PDF 2.0 or PDF/A-3): another
+    /// representation of its content or more about it, such as a formula's MathML.
+    /// Each is written as an embedded file's file specification, which is not listed
+    /// among the document's attachments. Not written where associated files aren't
+    /// supported.
+    pub fn set_associated_files(&mut self, associated_files: Option<impl IntoIterator<Item = EmbeddedFile>>) {
+        self.inner.set_or_remove_struct(StructAttr::ASSOCIATED_FILES, associated_files.map(|files| files.into_iter().collect()).map(StructAttr::AssociatedFiles));
+    }
+
+    /// Set files associated with this element (`/AF`, PDF 2.0 or PDF/A-3): another
+    /// representation of its content or more about it, such as a formula's MathML.
+    /// Each is written as an embedded file's file specification, which is not listed
+    /// among the document's attachments. Not written where associated files aren't
+    /// supported.
+    pub fn with_associated_files(mut self, associated_files: Option<impl IntoIterator<Item = EmbeddedFile>>) -> Self {
+        self.set_associated_files(associated_files);
         self
     }
 
@@ -4414,6 +4498,12 @@ pub(crate) enum StructAttr {
     /// heading a table of contents entry names, the note some content cites and the
     /// citations of a note. Not written before PDF 2.0.
     Refs(SmallVec<[TagId; 1]>),
+    /// Files associated with this element (`/AF`, PDF 2.0 or PDF/A-3): another
+    /// representation of its content or more about it, such as a formula's MathML.
+    /// Each is written as an embedded file's file specification, which is not listed
+    /// among the document's attachments. Not written where associated files aren't
+    /// supported.
+    AssociatedFiles(SmallVec<[EmbeddedFile; 1]>),
     /// The title, characterizing a specific tag such as `"Chapter 1"`.
     Title(String),
     /// The heading level
@@ -4427,8 +4517,9 @@ impl StructAttr {
     pub(crate) const EXPANDED: usize = 3;
     pub(crate) const ACTUAL_TEXT: usize = 4;
     pub(crate) const REFS: usize = 5;
-    pub(crate) const TITLE: usize = 6;
-    pub(crate) const HEADING_LEVEL: usize = 7;
+    pub(crate) const ASSOCIATED_FILES: usize = 6;
+    pub(crate) const TITLE: usize = 7;
+    pub(crate) const HEADING_LEVEL: usize = 8;
 
         #[inline(always)]
         fn unwrap_id(&self) -> &TagId {
@@ -4479,6 +4570,14 @@ impl StructAttr {
         }
 
         #[inline(always)]
+        fn unwrap_associated_files(&self) -> &[EmbeddedFile] {
+            match self {
+                Self::AssociatedFiles(val) => val.as_ref(),
+                _ => unreachable!(),
+            }
+        }
+
+        #[inline(always)]
         fn unwrap_title(&self) -> &str {
             match self {
                 Self::Title(val) => val.as_ref(),
@@ -4504,6 +4603,7 @@ impl Ordinal for StructAttr {
             Self::Expanded(_) => Self::EXPANDED,
             Self::ActualText(_) => Self::ACTUAL_TEXT,
             Self::Refs(_) => Self::REFS,
+            Self::AssociatedFiles(_) => Self::ASSOCIATED_FILES,
             Self::Title(_) => Self::TITLE,
             Self::HeadingLevel(_) => Self::HEADING_LEVEL,
         }
@@ -4517,7 +4617,7 @@ pub(crate) enum ListAttr {
 }
 
 impl ListAttr {
-    pub(crate) const NUMBERING: usize = 8;
+    pub(crate) const NUMBERING: usize = 9;
 
         #[inline(always)]
         fn unwrap_numbering(&self) -> ListNumbering {
@@ -4542,7 +4642,7 @@ pub(crate) enum NoteAttr {
 }
 
 impl NoteAttr {
-    pub(crate) const NOTE_TYPE: usize = 9;
+    pub(crate) const NOTE_TYPE: usize = 10;
 
         #[inline(always)]
         fn unwrap_note_type(&self) -> NoteType {
@@ -4581,11 +4681,11 @@ pub(crate) enum TableAttr {
 }
 
 impl TableAttr {
-    pub(crate) const SUMMARY: usize = 10;
-    pub(crate) const HEADER_SCOPE: usize = 11;
-    pub(crate) const CELL_HEADERS: usize = 12;
-    pub(crate) const ROW_SPAN: usize = 13;
-    pub(crate) const COL_SPAN: usize = 14;
+    pub(crate) const SUMMARY: usize = 11;
+    pub(crate) const HEADER_SCOPE: usize = 12;
+    pub(crate) const CELL_HEADERS: usize = 13;
+    pub(crate) const ROW_SPAN: usize = 14;
+    pub(crate) const COL_SPAN: usize = 15;
 
         #[inline(always)]
         fn unwrap_summary(&self) -> &str {
@@ -4707,36 +4807,36 @@ pub(crate) enum LayoutAttr {
 }
 
 impl LayoutAttr {
-    pub(crate) const PLACEMENT: usize = 15;
-    pub(crate) const WRITING_MODE: usize = 16;
-    pub(crate) const B_BOX: usize = 17;
-    pub(crate) const WIDTH: usize = 18;
-    pub(crate) const HEIGHT: usize = 19;
-    pub(crate) const BACKGROUND_COLOR: usize = 20;
-    pub(crate) const BORDER_COLOR: usize = 21;
-    pub(crate) const BORDER_STYLE: usize = 22;
-    pub(crate) const BORDER_THICKNESS: usize = 23;
-    pub(crate) const PADDING: usize = 24;
-    pub(crate) const COLOR: usize = 25;
-    pub(crate) const SPACE_BEFORE: usize = 26;
-    pub(crate) const SPACE_AFTER: usize = 27;
-    pub(crate) const START_INDENT: usize = 28;
-    pub(crate) const END_INDENT: usize = 29;
-    pub(crate) const TEXT_INDENT: usize = 30;
-    pub(crate) const TEXT_ALIGN: usize = 31;
-    pub(crate) const BLOCK_ALIGN: usize = 32;
-    pub(crate) const INLINE_ALIGN: usize = 33;
-    pub(crate) const TABLE_BORDER_STYLE: usize = 34;
-    pub(crate) const TABLE_PADDING: usize = 35;
-    pub(crate) const BASELINE_SHIFT: usize = 36;
-    pub(crate) const LINE_HEIGHT: usize = 37;
-    pub(crate) const TEXT_DECORATION_COLOR: usize = 38;
-    pub(crate) const TEXT_DECORATION_THICKNESS: usize = 39;
-    pub(crate) const TEXT_DECORATION_TYPE: usize = 40;
-    pub(crate) const GLYPH_ORIENTATION_VERTICAL: usize = 41;
-    pub(crate) const COLUMN_COUNT: usize = 42;
-    pub(crate) const COLUMN_GAP: usize = 43;
-    pub(crate) const COLUMN_WIDTHS: usize = 44;
+    pub(crate) const PLACEMENT: usize = 16;
+    pub(crate) const WRITING_MODE: usize = 17;
+    pub(crate) const B_BOX: usize = 18;
+    pub(crate) const WIDTH: usize = 19;
+    pub(crate) const HEIGHT: usize = 20;
+    pub(crate) const BACKGROUND_COLOR: usize = 21;
+    pub(crate) const BORDER_COLOR: usize = 22;
+    pub(crate) const BORDER_STYLE: usize = 23;
+    pub(crate) const BORDER_THICKNESS: usize = 24;
+    pub(crate) const PADDING: usize = 25;
+    pub(crate) const COLOR: usize = 26;
+    pub(crate) const SPACE_BEFORE: usize = 27;
+    pub(crate) const SPACE_AFTER: usize = 28;
+    pub(crate) const START_INDENT: usize = 29;
+    pub(crate) const END_INDENT: usize = 30;
+    pub(crate) const TEXT_INDENT: usize = 31;
+    pub(crate) const TEXT_ALIGN: usize = 32;
+    pub(crate) const BLOCK_ALIGN: usize = 33;
+    pub(crate) const INLINE_ALIGN: usize = 34;
+    pub(crate) const TABLE_BORDER_STYLE: usize = 35;
+    pub(crate) const TABLE_PADDING: usize = 36;
+    pub(crate) const BASELINE_SHIFT: usize = 37;
+    pub(crate) const LINE_HEIGHT: usize = 38;
+    pub(crate) const TEXT_DECORATION_COLOR: usize = 39;
+    pub(crate) const TEXT_DECORATION_THICKNESS: usize = 40;
+    pub(crate) const TEXT_DECORATION_TYPE: usize = 41;
+    pub(crate) const GLYPH_ORIENTATION_VERTICAL: usize = 42;
+    pub(crate) const COLUMN_COUNT: usize = 43;
+    pub(crate) const COLUMN_GAP: usize = 44;
+    pub(crate) const COLUMN_WIDTHS: usize = 45;
 
         #[inline(always)]
         fn unwrap_placement(&self) -> Placement {

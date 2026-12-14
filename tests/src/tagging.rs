@@ -2,6 +2,7 @@ use std::num::{NonZeroU16, NonZeroU32};
 
 use krilla::action::{Action, LinkAction};
 use krilla::annotation::{LinkAnnotation, Target};
+use krilla::embed::{AssociationKind, EmbeddedFile, MimeType};
 use krilla::error::KrillaError;
 use krilla::geom::{PathBuilder, Point, Rect, Size, Transform};
 use krilla::mask::MaskType;
@@ -1087,4 +1088,45 @@ fn tagging_refs_unknown_id() {
         document.finish(),
         Err(KrillaError::UnknownTagId(TagId::from(*b"nowhere"), None))
     );
+}
+
+/// A formula with its MathML as an associated file.
+fn tagging_associated_files_impl(document: &mut Document) {
+    let mut page = document.start_page();
+    let mut surface = page.surface();
+    let id = surface.start_tagged(ContentTag::Span(SpanTag::empty()));
+    surface.fill_text_(25.0, "x²");
+    surface.end_tagged();
+    surface.finish();
+    page.finish();
+
+    let mathml = EmbeddedFile {
+        path: "formula-1.mml".to_string(),
+        mime_type: MimeType::new("application/mathml+xml"),
+        description: Some("MathML of the formula".to_string()),
+        association_kind: AssociationKind::Supplement,
+        data: b"<math><msup><mi>x</mi><mn>2</mn></msup></math>"
+            .to_vec()
+            .into(),
+        modification_date: None,
+        compress: Some(false),
+        location: None,
+    };
+    let mut formula =
+        TagGroup::new(Tag::Formula(Some("x squared".into())).with_associated_files(Some([mathml])));
+    formula.push(id);
+    let mut tag_tree = TagTree::new();
+    tag_tree.push(formula);
+    document.set_tag_tree(tag_tree);
+}
+
+#[snapshot(document, settings_25)]
+fn tagging_associated_files_pdf_20(document: &mut Document) {
+    tagging_associated_files_impl(document);
+}
+
+/// PDF 1.7 has no associated files (outside PDF/A-3): none is written.
+#[snapshot(document)]
+fn tagging_associated_files_pdf_17(document: &mut Document) {
+    tagging_associated_files_impl(document);
 }

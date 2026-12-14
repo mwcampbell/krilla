@@ -3,6 +3,7 @@ use std::num::{NonZeroU16, NonZeroU32};
 
 use smallvec::SmallVec;
 
+use crate::embed::EmbeddedFile;
 use crate::geom::Rect;
 use crate::surface::Location;
 
