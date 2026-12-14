@@ -914,6 +914,7 @@ pub fn settings_1() -> SerializeSettings {
         configuration: Configuration::default(),
         render_svg_glyph_fn: render_svg_glyph,
         custom_xmp: None,
+        pdf17_compatible: false,
     }
 }
 
@@ -1123,6 +1124,14 @@ pub fn settings_25() -> SerializeSettings {
             .finish()
             .unwrap(),
         ..settings_1()
+    }
+}
+
+/// PDF 2.0, kept readable to PDF 1.7 readers.
+pub fn settings_34() -> SerializeSettings {
+    SerializeSettings {
+        pdf17_compatible: true,
+        ..settings_25()
     }
 }
 
