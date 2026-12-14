@@ -150,7 +150,8 @@ impl OutlineNode {
     /// `text` is the string that should be displayed in the outline tree, and
     /// `destination` is the destination that should be jumped to when clicking on
     /// the outline entry. A [`StructureDestination`] is written as a `GoTo` action
-    /// (see there).
+    /// (see there), and in any tagged document its element is also the entry's `/SE`
+    /// (the structure element it refers to, PDF 1.3).
     ///
     /// [`StructureDestination`]: crate::destination::StructureDestination
     pub fn new(text: String, destination: impl Into<Destination>) -> Self {
@@ -223,6 +224,15 @@ impl OutlineNode {
             let _ = self
                 .destination
                 .serialize(sc, outline_entry.insert(Name(b"Dest")));
+        }
+
+        // The element it leads to, as /SE (PDF 1.3+): a structure destination's element, in a
+        // tagged document, also before PDF 2.0 where /SD isn't written.
+        if let Some(id) = self.destination.structure_element() {
+            if sc.serialize_settings().enable_tagging {
+                let elem_ref = sc.tag_id_ref(id);
+                outline_entry.pair(Name(b"SE"), elem_ref);
+            }
         }
 
         outline_entry.finish();

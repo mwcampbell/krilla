@@ -49,6 +49,14 @@ impl Destination {
         }
     }
 
+    /// The id of the element a structure destination leads to.
+    pub(crate) fn structure_element(&self) -> Option<&TagId> {
+        match self {
+            Destination::Structure(sd) => Some(&sd.tag_id),
+            _ => None,
+        }
+    }
+
     /// Whether the destination needs a `GoTo` action to be written in full: a structure
     /// destination in a document that writes them, whose `/SD` only an action can carry.
     pub(crate) fn needs_goto(&self, sc: &SerializeContext) -> bool {
@@ -88,7 +96,8 @@ impl Destination {
 /// element, which takes precedence, and `/D`, the fallback, for viewers that don't know
 /// structure destinations. PDF/UA-2 requires every destination within the document to be a
 /// structure destination (8.8). Anywhere else (an earlier PDF version, or tagging disabled),
-/// only the fallback is written.
+/// only the fallback is written; but an outline item leads to the element in any tagged
+/// document, through its `/SE` entry (PDF 1.3).
 ///
 /// The tag tree must hold an element with this id, otherwise export fails with
 /// [`KrillaError::UnknownTagId`].
