@@ -95,9 +95,12 @@ impl Destination {
 /// In a tagged PDF 2.0 document it is written as a `GoTo` action carrying both: `/SD`, the
 /// element, which takes precedence, and `/D`, the fallback, for viewers that don't know
 /// structure destinations. PDF/UA-2 requires every destination within the document to be a
-/// structure destination (8.8). Anywhere else (an earlier PDF version, or tagging disabled),
-/// only the fallback is written; but an outline item leads to the element in any tagged
+/// structure destination (8.8). In an earlier PDF version only the fallback is written, unless
+/// [`SerializeSettings::structure_destinations_before_pdf20`] asks for both there too; with
+/// tagging disabled, only the fallback. An outline item leads to the element in any tagged
 /// document, through its `/SE` entry (PDF 1.3).
+///
+/// [`SerializeSettings::structure_destinations_before_pdf20`]: crate::SerializeSettings::structure_destinations_before_pdf20
 ///
 /// The tag tree must hold an element with this id, otherwise export fails with
 /// [`KrillaError::UnknownTagId`].

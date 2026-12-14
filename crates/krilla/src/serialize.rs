@@ -143,6 +143,15 @@ pub struct SerializeSettings {
     ///   root's `/RoleMap` also maps each to its PDF 1.7 equivalent for readers
     ///   that don't know namespaces.
     pub pdf17_compatible: bool,
+    /// Whether a tagged document before PDF 2.0 also writes structure destinations:
+    /// each [`StructureDestination`] as a `GoTo` action with `/SD` beside its page
+    /// destination `/D`, as in PDF 2.0. `/SD` is a PDF 2.0 key: a reader that
+    /// predates PDF 2.0 ignores it and goes to `/D`, and one that knows it can go
+    /// to the element. Off by default, since the key isn't PDF 1.7's; no effect on
+    /// PDF 2.0, which always writes them.
+    ///
+    /// [`StructureDestination`]: crate::destination::StructureDestination
+    pub structure_destinations_before_pdf20: bool,
 }
 
 pub type RenderSvgGlyphFn = fn(&[u8], rgb::Color, GlyphId, (f32, f32), &mut Surface) -> Option<()>;
@@ -177,6 +186,7 @@ impl Default for SerializeSettings {
             render_svg_glyph_fn: |_, _, _, _, _| None,
             custom_xmp: None,
             pdf17_compatible: false,
+            structure_destinations_before_pdf20: false,
         }
     }
 }
@@ -394,12 +404,14 @@ impl SerializeContext {
         }
     }
 
-    /// Whether structure destinations are written: a tagged PDF 2.0 document. Elsewhere a
-    /// [`StructureDestination`](crate::destination::StructureDestination) is written as its
-    /// page destination only.
+    /// Whether structure destinations are written: a tagged PDF 2.0 document, or an
+    /// earlier one with [`SerializeSettings::structure_destinations_before_pdf20`].
+    /// Elsewhere a [`StructureDestination`](crate::destination::StructureDestination) is
+    /// written as its page destination only.
     pub(crate) fn writes_structure_destinations(&self) -> bool {
         self.serialize_settings.enable_tagging
-            && self.serialize_settings.pdf_version() >= PdfVersion::Pdf20
+            && (self.serialize_settings.pdf_version() >= PdfVersion::Pdf20
+                || self.serialize_settings.structure_destinations_before_pdf20)
     }
 
     pub(crate) fn page_infos(&self) -> &[PageInfo] {

@@ -172,6 +172,12 @@ fn destination_structure_pdf_17(d: &mut Document) {
     destination_structure_impl(d);
 }
 
+/// Before PDF 2.0, asked for: a structure destination as PDF 2.0 writes it.
+#[snapshot(document, settings_35)]
+fn destination_structure_pdf_17_with_sd(d: &mut Document) {
+    destination_structure_impl(d);
+}
+
 #[test]
 fn destination_structure_unknown_id() {
     let mut d = Document::new_with(settings_25());
